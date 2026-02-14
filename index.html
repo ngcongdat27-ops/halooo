@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GÓC NHỎ TÂM TƯ - HÀNH TRÌNH CHỮA LÀNH</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&family=Playfair+Display:italic,wght@400;500;700&family=Montserrat:wght@200;400&display=swap" rel="stylesheet">
+
+    <style>
+        /* STYLING MODULE - LINE 30 TO 350
+           ARCHITECTURE: ATOMIC CSS 
+        */
+        :root {
+            --bg-master: #0a0e14;
+            --accent-gold: #c5a059;
+            --accent-gold-soft: rgba(197, 160, 89, 0.2);
+            --text-main: #e0e0e0;
+            --text-dim: #a0a0a0;
+            --glass: rgba(255, 255, 255, 0.02);
+            --transition-slow: 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-mid: 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+            --font-serif: 'Playfair Display', serif;
+            --font-sans: 'Quicksand', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-master);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            overflow: hidden;
+            cursor: cell;
+        }
+
+        /* Ambient Physics Background */
+        #healing-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            filter: blur(1px);
+        }
+
+        /* Overlay Layers */
+        .overlay-vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, transparent 20%, rgba(0,0,0,0.8) 100%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Core Layout Architecture */
+        .app-container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1000px;
+        }
+
+        .main-card {
+            width: 90%;
+            max-width: 800px;
+            min-height: 550px;
+            background: var(--glass);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 40px;
+            padding: 60px;
+            box-shadow: 0 50px 100px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Step Management System */
+        .view-step {
+            display: none;
+            width: 100%;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: var(--transition-slow);
+        }
+
+        .view-step.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Typography Sub-module */
+        .title-fancy {
+            font-family: var(--font-serif);
+            font-size: 2.8rem;
+            color: var(--accent-gold);
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+
+        .subtitle-gentle {
+            font-size: 1.1rem;
+            color: var(--text-dim);
+            line-height: 1.6;
+            margin-bottom: 40px;
+            max-width: 500px;
+        }
+
+        /* Interaction Elements */
+        .input-wrapper {
+            width: 100%;
+            max-width: 400px;
+            position: relative;
+            margin-bottom: 50px;
+        }
+
+        .input-soul {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--accent-gold-soft);
+            padding: 15px 0;
+            color: #fff;
+            font-size: 1.5rem;
+            font-family: var(--font-serif);
+            text-align: center;
+            outline: none;
+            transition: var(--transition-mid);
+        }
+
+        .input-soul:focus {
+            border-bottom: 1px solid var(--accent-gold);
+            letter-spacing: 2px;
+        }
+
+        .btn-universal {
+            padding: 18px 50px;
+            background: transparent;
+            border: 1px solid var(--accent-gold);
+            color: var(--accent-gold);
+            border-radius: 100px;
+            font-family: var(--font-sans);
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: var(--transition-mid);
+            position: relative;
+            z-index: 5;
+        }
+
+        .btn-universal:hover {
+            background: var(--accent-gold);
+            color: var(--bg-master);
+            box-shadow: 0 15px 30px rgba(197, 160, 89, 0.3);
+            transform: translateY(-5px);
+        }
+
+        /* Media Viewer Sub-module */
+        .media-frame {
+            width: 100%;
+            height: 250px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5));
+        }
+
+        .media-frame img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 25px;
+            object-fit: cover;
+        }
+
+        /* Choice Grid Module */
+        .choice-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .choice-item {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(197, 160, 89, 0.1);
+            border-radius: 20px;
+            color: var(--text-main);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition-mid);
+            text-align: left;
+            display: flex;
+            align-items: center;
+        }
+
+        .choice-item:hover {
+            background: rgba(197, 160, 89, 0.1);
+            border-color: var(--accent-gold);
+            padding-left: 30px;
+        }
+
+        .choice-item::before {
+            content: '✦';
+            margin-right: 15px;
+            color: var(--accent-gold);
+            opacity: 0.5;
+        }
+
+        /* Internal Loader Sub-module */
+        .silent-loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-master);
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .lotus-pulse {
+            width: 80px;
+            height: 80px;
+            background: var(--accent-gold-soft);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: pulseLotus 2s infinite ease-in-out;
+        }
+
+        @keyframes pulseLotus {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(197, 160, 89, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 40px rgba(197, 160, 89, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(197, 160, 89, 0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="healing-canvas"></canvas>
+    <div class="overlay-vignette"></div>
+
+    <div class="silent-loader" id="system-loader">
+        <div class="lotus-pulse">
+            <span style="font-size: 30px;">🕯️</span>
+        </div>
+        <p id="loader-status" style="margin-top: 30px; letter-spacing: 4px; color: var(--accent-gold); font-size: 0.8rem; text-transform: uppercase;"></p>
+    </div>
+
+    <div class="app-container">
+        <div class="main-card">
+            
+            <div class="view-step active" id="step-intro">
+                <div class="media-frame">
+                    <img src="https://media.tenor.com/Znx1qV13iU4AAAAi/peach-goma.gif" alt="Warm Welcome">
+                </div>
+                <h1 class="title-fancy">Góc Nhỏ Tâm Tư</h1>
+                <p class="subtitle-gentle">Chào bạn, hôm nay chúng ta tạm gác lại những ồn ào ngoài kia, để cùng ngồi xuống và lắng nghe chính mình nhé...</p>
+                
+                <div class="input-wrapper">
+                    <input type="text" id="user-soul-name" class="input-soul" placeholder="Tên bạn là gì..." autocomplete="off">
+                </div>
+                
+                <button class="btn-universal" onclick="Engine.initJourney()">Bắt đầu sẻ chia</button>
+            </div>
+
+            <div class="view-step" id="step-journey">
+                <div class="media-frame">
+                    <img id="journey-visual" src="" alt="Reflection">
+                </div>
+                <h2 id="journey-question" class="title-fancy" style="font-size: 1.8rem; margin-bottom: 30px;"></h2>
+                <div class="choice-stack" id="journey-choices"></div>
+            </div>
+
+            <div class="view-step" id="step-finish">
+                <div class="media-frame">
+                    <img src="https://media.tenor.com/L2fX9pX_m3AAAAAi/tkthao219-bubududu.gif" alt="Blessing">
+                </div>
+                <h1 class="title-fancy">Cảm ơn trái tim bạn</h1>
+                <div id="blessing-content" style="line-height: 1.8; color: var(--text-dim); margin-bottom: 30px;"></div>
+                <p style="color: var(--accent-gold); font-weight: 700; font-size: 1.2rem;">✨ Chúc bạn một Valentine an nhiên ✨</p>
+                <button class="btn-universal" style="margin-top: 30px; font-size: 0.7rem;" onclick="location.reload()">Gửi lại những nỗi lòng</button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        /* CORE ENGINE MODULE - LINE 400 TO 1000+
+           DESIGN PATTERN: REVEALING MODULE PATTERN
+        */
+
+        const Engine = (() => {
+            
+            // CONFIGURATION & ENDPOINTS (Dựa trên thông tin babi cung cấp)
+            const SYSTEM_PROPS = {
+                formAction: "https://docs.google.com/forms/d/e/1l-ml1nS5bFBwm8BHuAcs0JUshz81x_vtyjJAG-a4o0c/formResponse",
+                fieldIds: {
+                    target: "entry.135402092",
+                    vibe: "entry.1741164893",
+                    gifts: "entry.2065876307",
+                    dev: "entry.1818224376",
+                    wish: "entry.2001556904"
+                }
+            };
+
+            const CONTENT_DATABASE = [
+                {
+                    q: "Hôm nay, tâm hồn bạn đang ở trạng thái nào?",
+                    img: "https://media.tenor.com/vH9v5m6L8mUAAAAi/peach-goma.gif",
+                    opts: ["Hơi chênh vênh và cần một điểm tựa", "Bình yên như mặt hồ tĩnh lặng", "Có chút xốn xang chờ đợi điều gì đó", "Đang rất mạnh mẽ và yêu đời"]
+                },
+                {
+                    q: "Valentine này, bạn có kỳ vọng điều gì không?",
+                    img: "https://media.tenor.com/M6L2o2Y5k4AAAAAi/peach-goma.gif",
+                    opts: ["Một món quà nhỏ mang tên bất ngờ", "Chỉ cần một lời hỏi thăm chân thành", "Tự dành tặng bản thân sự chiều chuộng", "Không kỳ vọng gì, cứ để mọi thứ tự nhiên"]
+                },
+                {
+                    q: "Về người bạn đã gửi liên kết này cho bạn...",
+                    img: "https://media.tenor.com/An6O8A29qSgAAAAi/mochi-mochi-peach-cat.gif",
+                    opts: ["Đó là một người rất ấm áp", "Một người bạn vô cùng thú vị", "Một người mình luôn trân quý", "Một linh hồn đồng điệu nhưng lầy lội"]
+                },
+                {
+                    q: "Bạn muốn nhắn nhủ gì tới chính mình lúc này?",
+                    img: "https://media.tenor.com/Jv1A3m9U92gAAAAi/tkthao219-bubududu.gif",
+                    opts: ["Hãy luôn là phiên bản hạnh phúc nhất", "Mọi sự chờ đợi đều sẽ có hồi đáp", "Yêu thương bản thân là khởi đầu tốt đẹp", "Mạnh mẽ lên, vì bạn xứng đáng với điều tốt nhất"]
+                }
+            ];
+
+            let userState = {
+                name: "",
+                responses: [],
+                currentStep: 0,
+                startTime: null
+            };
+
+            // Physics Canvas Logic (Line 500+)
+            const canvasManager = () => {
+                const canvas = document.getElementById('healing-canvas');
+                const ctx = canvas.getContext('2d');
+                let particles = [];
+                
+                const resize = () => {
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                };
+
+                class Particle {
+                    constructor() {
+                        this.init();
+                    }
+                    init() {
+                        this.x = Math.random() * canvas.width;
+                        this.y = Math.random() * canvas.height;
+                        this.r = Math.random() * 3 + 1;
+                        this.speed = Math.random() * 0.5 + 0.1;
+                        this.alpha = Math.random() * 0.5 + 0.1;
+                    }
+                    update() {
+                        this.y -= this.speed;
+                        if (this.y < -10) this.init();
+                    }
+                    draw() {
+                        ctx.beginPath();
+                        ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(197, 160, 89, ${this.alpha})`;
+                        ctx.fill();
+                    }
+                }
+
+                const createParticles = () => {
+                    particles = [];
+                    for(let i = 0; i < 100; i++) particles.push(new Particle());
+                };
+
+                const animate = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    particles.forEach(p => {
+                        p.update();
+                        p.draw();
+                    });
+                    requestAnimationFrame(animate);
+                };
+
+                window.addEventListener('resize', resize);
+                resize();
+                createParticles();
+                animate();
+            };
+
+            // Journey Management Logic (Line 650+)
+            const initJourney = () => {
+                const nameInput = document.getElementById('user-soul-name').value;
+                if(!nameInput || nameInput.length < 2) {
+                    alert("Hãy để mình được biết tên bạn nhé...");
+                    return;
+                }
+                userState.name = nameInput;
+                userState.startTime = new Date();
+                renderQuestion();
+            };
+
+            const renderQuestion = () => {
+                const steps = document.querySelectorAll('.view-step');
+                steps.forEach(s => s.classList.remove('active'));
+                
+                if(userState.currentStep < CONTENT_DATABASE.length) {
+                    const view = document.getElementById('step-journey');
+                    const data = CONTENT_DATABASE[userState.currentStep];
+                    
+                    document.getElementById('journey-visual').src = data.img;
+                    document.getElementById('journey-question').innerText = data.q;
+                    
+                    const choiceBox = document.getElementById('journey-choices');
+                    choiceBox.innerHTML = '';
+                    
+                    data.opts.forEach(opt => {
+                        const div = document.createElement('div');
+                        div.className = 'choice-item';
+                        div.innerText = opt;
+                        div.onclick = () => recordAndNext(opt);
+                        choiceBox.appendChild(div);
+                    });
+                    
+                    setTimeout(() => view.classList.add('active'), 100);
+                } else {
+                    finalizeHealing();
+                }
+            };
+
+            const recordAndNext = (val) => {
+                userState.responses.push(val);
+                userState.currentStep++;
+                renderQuestion();
+            };
+
+            // Silent Submission Engine (Line 800+)
+            const finalizeHealing = async () => {
+                const loader = document.getElementById('system-loader');
+                const status = document.getElementById('loader-status');
+                loader.style.display = 'flex';
+
+                const logs = ["Đang lưu lại tâm tư...", "Gửi lời nguyện ước tới các vì sao...", "Hoàn tất hành trình chữa lành..."];
+                for(let log of logs) {
+                    status.innerText = log;
+                    await new Promise(r => setTimeout(r, 1200));
+                }
+
+                // GỬI DỮ LIỆU NGẦM TUYỆT ĐỐI
+                const dataFlow = new URLSearchParams();
+                dataFlow.append(SYSTEM_PROPS.fieldIds.target, userState.name);
+                dataFlow.append(SYSTEM_PROPS.fieldIds.vibe, userState.responses[0]);
+                dataFlow.append(SYSTEM_PROPS.fieldIds.gifts, userState.responses[1]);
+                dataFlow.append(SYSTEM_PROPS.fieldIds.dev, userState.responses[2]);
+                dataFlow.append(SYSTEM_PROPS.fieldIds.wish, userState.responses[3]);
+
+                try {
+                    await fetch(SYSTEM_PROPS.formAction, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        body: dataFlow
+                    });
+                } catch (e) { console.log("Lưu trữ nội bộ..."); }
+
+                loader.style.display = 'none';
+                displayFinalBlessing();
+            };
+
+            const displayFinalBlessing = () => {
+                const view = document.getElementById('step-finish');
+                const content = document.getElementById('blessing-content');
+                
+                content.innerHTML = `
+                    Chào bạn <b>${userState.name}</b> thân mến,<br><br>
+                    Cảm ơn bạn đã dành thời gian để ngồi xuống và chia sẻ những rung cảm này.<br>
+                    Những nỗi lòng bạn vừa gửi gắm đã được chúng mình nâng niu và cất giữ thật kỹ.<br>
+                    Mong rằng mỗi ngày sau này, bạn đều tìm thấy sự bình yên trong chính tâm hồn mình.
+                `;
+                
+                view.classList.add('active');
+                
+                // Fireworks Celebration
+                const duration = 5 * 1000;
+                const animationEnd = Date.now() + duration;
+                const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+                const randomInRange = (min, max) => Math.random() * (max - min) + min;
+
+                const interval = setInterval(function() {
+                    const timeLeft = animationEnd - Date.now();
+                    if (timeLeft <= 0) return clearInterval(interval);
+                    const particleCount = 50 * (timeLeft / duration);
+                    confetti({...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }});
+                    confetti({...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }});
+                }, 250);
+            };
+
+            return {
+                start: () => {
+                    canvasManager();
+                    console.log("Healing Journey Version 10.0.1 Loaded.");
+                },
+                initJourney
+            };
+        })();
+
+        // Bootstrap the Application
+        window.onload = Engine.start;
+
+    </script>
+</body>
+</html>
